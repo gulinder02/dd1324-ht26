@@ -86,8 +86,8 @@ int * compress_line(int *line, int size, int *compressed_size, int *compressed_s
     }
 
     // FLush the last value and its count
-    compressed_line[index++] = current_value;
     compressed_line[index++] = count; // +1 to include the first occurrence
+    compressed_line[index++] = current_value;
     (*compressed_sequences)++;
     // We want the caller to know the size of the compressed line, so we set the value of compressed_size
     *compressed_size = index;
@@ -178,6 +178,24 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Error: Unable to create output file %s\n", output_filename);
         return 1;
     }
+    // Write the header for the compressed file
+    fprintf(output_file, "%d %d\n", pgm.cols, pgm.rows);
+    fprintf(output_file, "%d\n", compressed_sequences);
+    // Write the compressed data to the output file
+    for (int i = 0; i < pgm.rows; i++) {
+        int compressed_size = 0;
+        int *compressed_line = compress_line(pgm.grey_value[i], pgm.cols, &compressed_size, &compressed_sequences);
+        if (compressed_line) {
+            for (int j = 0; j < compressed_size; j++) {
+                fprintf(output_file, "%d ", compressed_line[j]);
+            }
+            fprintf(output_file, "\n");
+            free(compressed_line);
+        } else {
+            fprintf(stderr, "Error: Compression failed for line %d.\n", i);
+        }
+    }
+
     // 7. Free the allocated memory for the 2D array
     for (int i = 0; i < pgm.rows; i++) {
         free(pgm.grey_value[i]);

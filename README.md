@@ -1,2 +1,5 @@
 # dd1324-ht26
-First repo here for the course Tillämpad programmering del 2
+This repo includes the final lab.
+
+??
+- Why do I get 180410 during the compression rather than the 180?
