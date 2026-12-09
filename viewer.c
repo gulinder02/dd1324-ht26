@@ -25,6 +25,8 @@ char convert_gray_to_char(int value) {
     }
 }
 
+// Function to read the header of a PGM file
+// Returns 1 on success, 0 on failure
 int read_header(FILE *f, PGM *pgm)
 {
     char magic_number[3];
@@ -42,15 +44,19 @@ int read_header(FILE *f, PGM *pgm)
     return pgm->rows > 0 && pgm->cols > 0 && pgm->max_value > 0;
 }
 
+
 int * decompress_line(int *compressed_line, int compressed_size, int *decompressed_size) 
 {
+    // If the compressed size is zero or negative, we cannot decompress anything.
     if (compressed_size <= 0) {
         *decompressed_size = 0;
         return NULL;
     }
 
-    // Calculate the size of the decompressed line
-    int size = 0;
+    // Compressed data is stored as alternating run lengths and pixel values.
+    // For example, a compressed line might look like: [3, 255, 2, 0] which means
+    // 3 pixels of value 255 followed by 2 pixels of value 0.
+    int size = 0; // Calculate the total size of the decompressed line
     for (int i = 0; i < compressed_size; i += 2) {
         size += compressed_line[i]; // count
     }
@@ -99,7 +105,10 @@ int main(int argc, char *argv[])
         return 1;
     }
     
-    // 2. Read the header of the compressed file
+    //
+    // 1 Read the header information
+    //
+    // The compressed-file header stores the image width and height.
     PGM pgm = {0, 0, 0, NULL};
     if (fscanf(file, "%d %d", &pgm.cols, &pgm.rows) != 2 ||
         pgm.cols <= 0 || pgm.rows <= 0) {
@@ -108,8 +117,9 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    // 3. Read the number of compressed sequences
+    // Each image row must contain at least one run-length/value pair.
     int compressed_sequences = 0;
+    // we check that the number of compressed sequences is at least equal to the number of rows in the image because each row must contain at least one run-length/value pair. If the number of compressed sequences is less than the number of rows, it indicates that the compressed file format is invalid.
     if (fscanf(file, "%d", &compressed_sequences) != 1 ||
         compressed_sequences < pgm.rows) {
         fprintf(stderr, "Error: Invalid compressed file format.\n");
@@ -117,13 +127,17 @@ int main(int argc, char *argv[])
         return 1;
 
     }
-    // 4. Create a 2D array to hold the pixel data
+    
+
+    //
+    // 2. Read and decompress the compressed data
+    //
     pgm.grey_value = malloc(pgm.rows * sizeof(int *));
     for (int i = 0; i < pgm.rows; i++) {
         pgm.grey_value[i] = malloc(pgm.cols * sizeof(int));
     }
 
-    // 5. Read the compressed data and decompress each line
+    // Read the compressed data and decompress each line
     for (int i = 0; i < pgm.rows; i++) {
         int compressed_size = 0;
         int decompressed_width = 0;
@@ -134,6 +148,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
+        // Read runs until they cover the full width of this row.
         while (decompressed_width < pgm.cols) {
             int count;
             int value;
@@ -168,7 +183,9 @@ int main(int argc, char *argv[])
         free(decompressed_line);
     }
 
-    // 6. Display the pgm image but only every scale_factor-th pixel in both dimensions
+    //
+    // 3. Display the pgm image but only every scale_factor-th pixel in both dimensions
+    //
     for (int i = 0; i < pgm.rows; i += scale_factor) {
         for (int j = 0; j < pgm.cols; j += scale_factor) {
             printf("%c ", convert_gray_to_char(pgm.grey_value[i][j]));
