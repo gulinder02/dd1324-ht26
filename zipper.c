@@ -201,6 +201,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    // Calloc to initialize compressed_sizes to zero
     int *compressed_sizes = calloc((size_t)pgm.rows, sizeof(*compressed_sizes));
     if (!compressed_sizes) {
         fprintf(stderr, "Error: Unable to allocate memory for compressed sizes.\n");
